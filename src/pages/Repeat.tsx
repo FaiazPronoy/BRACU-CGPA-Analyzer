@@ -1,11 +1,11 @@
 import { useEffect, useMemo, useState } from 'react';
 import { go } from '../App';
 import { Candidate, candidates, cgpaWithGains, gainFor, scenarios } from '../engine/boost';
-import { GRADE_POINTS, LetterGrade, semesterIndex, semesterName } from '../engine/grades';
+import { LETTER_GRADES, LetterGrade, semesterIndex, semesterName } from '../engine/grades';
 import { count, signedValue, two } from '../format';
 import { useStore } from '../store';
 
-const HOPES: LetterGrade[] = ['A', 'A-', 'B+', 'B'];
+const HOPES = LETTER_GRADES.filter((g) => g !== 'F');
 const said = (g: LetterGrade) => (g.startsWith('A') ? `an ${g}` : `a ${g}`);
 
 const since = (c: Candidate, next: string) => semesterIndex(next) - semesterIndex(c.firstSemester);
@@ -178,7 +178,7 @@ export default function Repeat() {
                     {on && (
                       <select className="field inline mono" aria-label={`Grade you expect in ${c.attempt.code}`} value={picked[c.attempt.id]}
                         onChange={(e) => setPicked((p) => ({ ...p, [c.attempt.id]: e.target.value as LetterGrade }))}>
-                        {HOPES.filter((g) => GRADE_POINTS[g] > GRADE_POINTS[c.attempt.grade as LetterGrade]).map((g) => <option key={g}>{g}</option>)}
+                        {HOPES.map((g) => <option key={g}>{g}</option>)}
                       </select>
                     )}
                     <span className="mono small" title="Your CGPA if only this course comes back">{two(alone)}</span>
