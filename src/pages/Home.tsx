@@ -77,7 +77,7 @@ function saveSummary(cgpa: number, credits: number, standing: string, vc: number
   g.font = '600 34px "Red Hat Display", sans-serif';
   g.fillText('My CGPA', 64, 96);
   g.font = '800 150px "Red Hat Display", sans-serif';
-  g.fillStyle = cgpa >= 3 ? '#0A7A52' : cgpa >= 2 ? '#8A5200' : '#B3123A';
+  g.fillStyle = cgpa >= 2 ? '#6A2BD4' : '#B3123A';
   g.fillText(two(cgpa), 56, 260);
   g.fillStyle = ink;
   g.font = '500 32px "Red Hat Text", sans-serif';
@@ -116,14 +116,21 @@ function Highlights({ rows }: { rows: TermRow[] }) {
   );
 }
 
-// green from 3.00, amber from 2.00, red only below the probation line
-const ringColour = (v: number, line: number) => (v >= 3 ? 'var(--good)' : v >= line ? 'var(--warn)' : 'var(--pen)');
+// the brand's red to blue sweep, and plain red once the CGPA is under the probation line
+const ringColour = (v: number, line: number) => (v >= line ? 'url(#ring-grad)' : 'var(--pen)');
 
 function Ring({ value, line = 2 }: { value: number; line?: number }) {
   const r = 46;
   const round = 2 * Math.PI * r;
   return (
     <svg className="ring" viewBox="0 0 100 100" aria-hidden="true">
+      <defs>
+        <linearGradient id="ring-grad" x1="0" y1="0" x2="1" y2="1">
+          <stop offset="0" stopColor="var(--grad-a)" />
+          <stop offset="0.55" stopColor="var(--good)" />
+          <stop offset="1" stopColor="var(--data)" />
+        </linearGradient>
+      </defs>
       <circle className="ring-track" cx="50" cy="50" r={r} fill="none" strokeWidth="7" />
       <circle className="ring-fill" cx="50" cy="50" r={r} fill="none" stroke={ringColour(value, line)} strokeWidth="7" strokeLinecap="round"
         strokeDasharray={round} strokeDashoffset={round * (1 - Math.min(1, value / 4))} />
