@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { go } from '../App';
-import { Arrow, ArrowDown, Calendar, Check, Printer, Rise, Target } from '../components/bits';
+import { Arrow, Calendar, Check, Printer, Rise, Target } from '../components/bits';
 import Chart from '../components/Chart';
 import ImportSheet from '../components/ImportSheet';
 import QuickEstimate from '../components/QuickEstimate';
@@ -18,11 +18,11 @@ const STANDING = { good: 'Good standing', probation: 'On probation', review: 'Un
 
 function Landing() {
   const store = useStore();
+  const [tab, setTab] = useState<'upload' | 'estimate'>('upload');
   return (
     <div className="landing">
       <section className="landing-hero">
         <div className="landing-copy">
-          <p className="eyebrow">Made for BRAC University students</p>
           <h1>Plan your way to a higher <span className="accent">CGPA</span>.</h1>
           <p className="lead">Upload the grade sheet from Connect. You get every semester at a glance, the repeats or retakes that lift your CGPA most, and what your target really takes.</p>
           <ol className="steps">
@@ -32,20 +32,23 @@ function Landing() {
           </ol>
         </div>
         <div className="card landing-card">
-          <ImportSheet big />
-          <div className="or"><span>or</span></div>
-          <div className="landing-alt">
-            <button type="button" className="btn btn-line" onClick={() => go('courses')}>Type my grades in</button>
-            <button type="button" className="btn btn-quiet" onClick={() => { store.setAll(sampleTranscript(), null, 'CSE'); go('home'); }}>Try a sample student</button>
+          <div className="start-tabs" role="tablist" aria-label="How to start">
+            <button type="button" role="tab" id="t-up" aria-controls="p-up" aria-selected={tab === 'upload'} onClick={() => setTab('upload')}>Upload PDF</button>
+            <button type="button" role="tab" id="t-qe" aria-controls="p-qe" aria-selected={tab === 'estimate'} onClick={() => setTab('estimate')}>Quick estimate</button>
           </div>
-          <button type="button" className="link-btn small quick-link" onClick={() => document.getElementById('quick')?.scrollIntoView({ behavior: 'smooth' })}>
-            Rather not upload anything? Use the quick estimate below <ArrowDown />
-          </button>
+          <div role="tabpanel" id="p-up" aria-labelledby="t-up" hidden={tab !== 'upload'}>
+            <ImportSheet big />
+            <div className="or"><span>or</span></div>
+            <div className="landing-alt">
+              <button type="button" className="btn btn-line" onClick={() => go('courses')}>Type my grades in</button>
+            </div>
+            <button type="button" className="link-btn small sample-link" onClick={() => { store.setAll(sampleTranscript(), null, 'CSE'); go('home'); }}>Or try a sample student</button>
+          </div>
+          <div role="tabpanel" id="p-qe" aria-labelledby="t-qe" hidden={tab !== 'estimate'}>
+            <QuickEstimate bare intro="Type the CGPA and credits shown on Connect, and see what next semester or a repeat would do. Nothing is uploaded." />
+          </div>
         </div>
       </section>
-      <div id="quick">
-        <QuickEstimate intro="Rather not upload your grade sheet? Type the CGPA and credits shown on Connect, and see what next semester or a repeat would do." />
-      </div>
       <section className="features" aria-label="What BRACU CGPA Analyzer does">
         {[
           ['See every semester', 'A graph of your CGPA, your best and toughest terms, and your VC\'s and Dean\'s Lists.'],
@@ -58,6 +61,35 @@ function Landing() {
       </section>
     </div>
   );
+}
+
+// a small PNG of the result, drawn on a canvas, no library
+function saveSummary(cgpa: number, credits: number, standing: string, vc: number, dean: number) {
+  const c = document.createElement('canvas');
+  c.width = 1000;
+  c.height = 560;
+  const g = c.getContext('2d')!;
+  const css = getComputedStyle(document.body);
+  const ink = css.getPropertyValue('--ink').trim() || '#15142A';
+  g.fillStyle = '#FFFFFF';
+  g.fillRect(0, 0, c.width, c.height);
+  g.fillStyle = ink;
+  g.font = '600 34px "Red Hat Display", sans-serif';
+  g.fillText('My CGPA', 64, 96);
+  g.font = '800 150px "Red Hat Display", sans-serif';
+  g.fillStyle = cgpa >= 3 ? '#0A7A52' : cgpa >= 2 ? '#8A5200' : '#B3123A';
+  g.fillText(two(cgpa), 56, 260);
+  g.fillStyle = ink;
+  g.font = '500 32px "Red Hat Text", sans-serif';
+  [`${credits} credits earned`, standing, `Dean's List ${dean + vc} times, VC's List ${vc} times`]
+    .filter(Boolean).forEach((line, k) => g.fillText(line, 64, 350 + k * 52));
+  g.fillStyle = '#5A5068';
+  g.font = '400 24px "Red Hat Text", sans-serif';
+  g.fillText('BRACU CGPA Analyzer', 64, 520);
+  const a = document.createElement('a');
+  a.href = c.toDataURL('image/png');
+  a.download = `cgpa-${two(cgpa)}.png`;
+  a.click();
 }
 
 function Highlights({ rows }: { rows: TermRow[] }) {
@@ -84,19 +116,16 @@ function Highlights({ rows }: { rows: TermRow[] }) {
   );
 }
 
-function Ring({ value }: { value: number }) {
+// green from 3.00, amber from 2.00, red only below the probation line
+const ringColour = (v: number, line: number) => (v >= 3 ? 'var(--good)' : v >= line ? 'var(--warn)' : 'var(--pen)');
+
+function Ring({ value, line = 2 }: { value: number; line?: number }) {
   const r = 46;
   const round = 2 * Math.PI * r;
   return (
     <svg className="ring" viewBox="0 0 100 100" aria-hidden="true">
-      <defs>
-        <linearGradient id="ring-grad" x1="0" y1="0" x2="1" y2="1">
-          <stop offset="0" stopColor="var(--grad-a)" />
-          <stop offset="1" stopColor="var(--grad-b)" />
-        </linearGradient>
-      </defs>
       <circle className="ring-track" cx="50" cy="50" r={r} fill="none" strokeWidth="7" />
-      <circle className="ring-fill" cx="50" cy="50" r={r} fill="none" stroke="url(#ring-grad)" strokeWidth="7" strokeLinecap="round"
+      <circle className="ring-fill" cx="50" cy="50" r={r} fill="none" stroke={ringColour(value, line)} strokeWidth="7" strokeLinecap="round"
         strokeDasharray={round} strokeDashoffset={round * (1 - Math.min(1, value / 4))} />
     </svg>
   );
@@ -123,7 +152,7 @@ function Dashboard() {
     <div className="stack">
       <section className="hero" aria-label="Your result">
         <div className="hero-main">
-          <Ring value={cgpa} />
+          <Ring value={cgpa} line={standing?.threshold} />
           <div className="hero-center">
             <p className="hero-label">CGPA</p>
             <p className="hero-cgpa">{two(cgpa)}</p>
@@ -147,6 +176,34 @@ function Dashboard() {
           </div>
           {allA !== null && left! > 0 && <p className="hero-note">Straight A's from here would finish at <b>{two(allA)}</b>.</p>}
         </div>
+      </section>
+
+      <section className="card" aria-labelledby="st">
+        <div className="card-head">
+          <h2 id="st">Standing and lists</h2>
+          <button type="button" className="btn btn-quiet btn-sm no-print" onClick={() => saveSummary(cgpa, s.earned, standing ? STANDING[standing.status] : '', vc.length, dean.length)}>Save as image</button>
+        </div>
+        {standing && standing.status !== 'good' && (
+          <p className="probation-note" role="alert">
+            Your CGPA has been under {two(standing.threshold)} for {count(standing.semestersBelow, 'semester')}. {standing.status === 'review'
+              ? 'That is more than the rules allow, so your case is reviewed by the university.'
+              : `You have ${count(standing.allowed - standing.semestersBelow, 'more semester')} to bring it back to ${two(standing.threshold)}.`}
+          </p>
+        )}
+        <ul className="checklist">
+          <li className={cgpa >= (standing?.threshold ?? 2) ? 'yes' : 'no'}>
+            <span className="mark" aria-hidden="true">{cgpa >= (standing?.threshold ?? 2) ? '✓' : '!'}</span>
+            <span><b>CGPA {two(standing?.threshold ?? 2)} or more</b><br /><span className="muted small">Below it you are on probation. Yours is {two(cgpa)}.</span></span>
+          </li>
+          <li className={dean.length + vc.length ? 'yes' : 'wait'}>
+            <span className="mark" aria-hidden="true">{dean.length + vc.length ? '✓' : '·'}</span>
+            <span><b>Dean's List: a semester GPA of 3.70 or more</b><br /><span className="muted small">With at least 12 credits of letter grades that semester. {dean.length + vc.length ? `You made it ${count(dean.length + vc.length, 'time')}.` : 'Not yet.'}</span></span>
+          </li>
+          <li className={vc.length ? 'yes' : 'wait'}>
+            <span className="mark" aria-hidden="true">{vc.length ? '✓' : '·'}</span>
+            <span><b>VC's List: a semester GPA of 3.90 or more</b><br /><span className="muted small">Same 12 credit rule. {vc.length ? `You made it ${count(vc.length, 'time')}.` : 'Not yet.'}</span></span>
+          </li>
+        </ul>
       </section>
 
       <section className="actions" aria-label="What would you like to do?">
@@ -204,7 +261,7 @@ function Dashboard() {
           <h2 id="gr">Your grades</h2>
           <ul className="grade-counts" aria-label="How many of each grade">
             {counts.map(([g, n]) => (
-              <li key={g} className={['D+', 'D', 'D-', 'F'].includes(g) ? 'low' : undefined} aria-label={`${g}: ${n}`}>
+              <li key={g} className={['D+', 'D', 'D-', 'F'].includes(g) ? 'low' : g.startsWith('A') ? 'band-a' : g.startsWith('B') ? 'band-b' : g.startsWith('C') ? 'band-c' : undefined} aria-label={`${g}: ${n}`}>
                 <b aria-hidden="true">{n}</b>
                 <i style={{ height: `calc((100% - 44px) * ${(n / Math.max(...counts.map((c) => c[1]))).toFixed(3)})` }} />
                 <span aria-hidden="true">{g}</span>

@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { GRADE_POINTS, LETTER_GRADES, LetterGrade } from '../engine/grades';
 import { two } from '../format';
 
-export default function QuickEstimate({ intro = 'No grade sheet at hand? Type the CGPA and credits from Connect.' }: { intro?: string }) {
+export default function QuickEstimate({ intro = 'No grade sheet at hand? Type the CGPA and credits from Connect.', bare = false }: { intro?: string; bare?: boolean }) {
   const [cgpa, setCgpa] = useState(3.2);
   const [credits, setCredits] = useState(60);
   const [gpa, setGpa] = useState(3.5);
@@ -13,7 +13,8 @@ export default function QuickEstimate({ intro = 'No grade sheet at hand? Type th
   const ok = credits > 0 && cgpa >= 0 && cgpa <= 4;
   const shown = (v: number) => two(Math.min(4, Math.max(0, Math.round(v * 100) / 100)));
   return (
-    <section className="card" aria-labelledby="qk">
+    <section className={bare ? 'qe-bare' : 'card'} aria-labelledby="qk">
+      <span className="estimate-flag">Estimate, not your real result</span>
       <h2 id="qk">Quick estimate</h2>
       <p className="muted">{intro}</p>
       <div className="inputs">

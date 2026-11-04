@@ -108,7 +108,7 @@ def context(browser, theme, width=1366):
 def load_sample(page):
     page.goto(BASE + "#/home")
     page.wait_for_load_state("networkidle")
-    page.get_by_role("button", name="Try a sample student").click()
+    page.get_by_role("button", name="Or try a sample student").click()
     page.wait_for_timeout(500)
 
 
@@ -164,7 +164,7 @@ def main():
         page.get_by_role("button", name="Yes, start over").click()
         page.wait_for_timeout(300)
         left = page.evaluate("(JSON.parse(localStorage.getItem('cgpa-analyzer:v1') || '{}').attempts || []).length")
-        back = page.get_by_role("button", name="Try a sample student").is_visible()
+        back = page.get_by_role("button", name="Or try a sample student").is_visible()
         check("Start over clears every grade and goes back to the upload page", left == 0 and back, (left, back))
         ctx.close()
 

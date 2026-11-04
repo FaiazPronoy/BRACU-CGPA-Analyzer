@@ -113,7 +113,7 @@ export default function App() {
         {page === 'rules' && <Rules />}
       </main>
       <footer className="wrap foot">
-        <p>Everything stays in this browser: no account, no server, nothing uploaded.</p>
+        <p>Your grades stay in this browser. Nothing is sent to a server.</p>
         <p>
           Rules from <a href="https://www.bracu.ac.bd/academics/policies-and-procedures" target="_blank" rel="noreferrer">bracu.ac.bd</a> (read September 2026), checked against real grade sheets.
           An independent student tool, not an official BRAC University service.
