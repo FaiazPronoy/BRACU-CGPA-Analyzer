@@ -58,7 +58,7 @@ export default function Rules() {
                     <tr key={g}>
                       <th scope="row" className="mono">{g}</th>
                       <td>{g === 'A+' ? `${lo} to 100` : g === 'F' ? `under ${hi}` : `${lo} to under ${hi}`}</td>
-                      <td className="num">{GRADE_POINTS[g].toFixed(1)}</td>
+                      <td className="num">{GRADE_POINTS[g].toFixed(2)}</td>
                       <td className="muted">{REMARK[g] ?? ''}</td>
                     </tr>
                   );

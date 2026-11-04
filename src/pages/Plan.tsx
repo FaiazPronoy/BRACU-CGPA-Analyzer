@@ -4,16 +4,15 @@ import { Plus, Trash } from '../components/bits';
 import QuickEstimate from '../components/QuickEstimate';
 import WhatIf from '../components/WhatIf';
 import { Candidate, candidates } from '../engine/boost';
-import { add, gpaOf, GRADE_POINTS, LETTER_GRADES, LetterGrade, neededGpa, Sums } from '../engine/grades';
+import { add, gpaOf, LETTER_GRADES, LetterGrade, neededGpa, Sums } from '../engine/grades';
 import { planTarget } from '../engine/targets';
-import { count, signedValue, two } from '../format';
+import { count, signedValue, two, withPoints } from '../format';
 import { useStore } from '../store';
 
 interface Row { key: number; credits: number; grade: LetterGrade }
 let keys = 0;
 const newRow = (): Row => ({ key: keys++, credits: 3, grade: 'A-' });
 const ceil2 = (v: number) => Math.ceil(v * 100 - 1e-9) / 100;
-const label = (g: LetterGrade) => `${g} (${GRADE_POINTS[g].toFixed(2)})`;
 
 function NextSemester({ sums }: { sums: Sums }) {
   const [rows, setRows] = useState<Row[]>(() => [newRow(), newRow(), newRow(), newRow()]);
@@ -34,7 +33,7 @@ function NextSemester({ sums }: { sums: Sums }) {
               {[1, 1.5, 2, 3, 4].map((c) => <option key={c} value={c}>{c} credit{c === 1 ? '' : 's'}</option>)}
             </select>
             <select className="field mono" aria-label={`Grade for course ${i + 1}`} value={r.grade} onChange={(e) => set(r.key, { grade: e.target.value as LetterGrade })}>
-              {LETTER_GRADES.map((g) => <option key={g} value={g}>{label(g)}</option>)}
+              {LETTER_GRADES.map((g) => <option key={g} value={g}>{withPoints(g)}</option>)}
             </select>
             <button type="button" className="icon-btn" aria-label={`Remove course ${i + 1}`} disabled={rows.length <= 1} onClick={() => setRows((x) => x.filter((y) => y.key !== r.key))}><Trash /></button>
           </div>
@@ -73,7 +72,7 @@ function Target({ sums, earned, needed, byRules, withPermission }: { sums: Sums;
         <ul className="outcomes">
           {plan.mixes.map((m) => (
             <li key={`${m.high}${m.highCourses}${m.low}`}>
-              <span>{m.lowCourses === 0 ? `All ${count(m.highCourses, 'course')} at ${label(m.high)}` : `${count(m.highCourses, 'course')} at ${label(m.high)}, the other ${m.lowCourses} at ${label(m.low)}`}</span>
+              <span>{m.lowCourses === 0 ? `All ${count(m.highCourses, 'course')} at ${withPoints(m.high)}` : `${count(m.highCourses, 'course')} at ${withPoints(m.high)}, the other ${m.lowCourses} at ${withPoints(m.low)}`}</span>
               <b>{two(m.cgpa)}</b>
             </li>
           ))}
@@ -100,7 +99,7 @@ function Target({ sums, earned, needed, byRules, withPermission }: { sums: Sums;
               {fix.chosen.map((c) => (
                 <li key={c.attempt.id}>
                   <span className="code">{c.attempt.code}</span>
-                  <span className="pick-title">{c.attempt.title || c.attempt.code}<em>{c.attempt.grade} to A, {c.kind}</em></span>
+                  <span className="pick-title">{c.attempt.title || c.attempt.code}<em>{withPoints(c.attempt.grade)} to {withPoints('A')}, {c.kind}</em></span>
                   {c.allowed === 'permission' && <span className="pill warn">Chairperson's permission</span>}
                 </li>
               ))}

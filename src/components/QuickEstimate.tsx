@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { GRADE_POINTS, LETTER_GRADES, LetterGrade } from '../engine/grades';
-import { two } from '../format';
+import { two, withPoints } from '../format';
 
 export default function QuickEstimate({ intro = 'No grade sheet at hand? Type the CGPA and credits from Connect.', bare = false }: { intro?: string; bare?: boolean }) {
   const [cgpa, setCgpa] = useState(3.2);
@@ -33,8 +33,8 @@ export default function QuickEstimate({ intro = 'No grade sheet at hand? Type th
         <div className="sub-card">
           <h3>After one Repeat or Retake</h3>
           <div className="inputs three">
-            <label>Old grade<select className="field mono" value={old} onChange={(e) => setOld(e.target.value as LetterGrade)}>{LETTER_GRADES.map((g) => <option key={g}>{g}</option>)}</select></label>
-            <label>New grade<select className="field mono" value={fresh} onChange={(e) => setFresh(e.target.value as LetterGrade)}>{LETTER_GRADES.map((g) => <option key={g}>{g}</option>)}</select></label>
+            <label>Old grade<select className="field mono" value={old} onChange={(e) => setOld(e.target.value as LetterGrade)}>{LETTER_GRADES.map((g) => <option key={g} value={g}>{withPoints(g)}</option>)}</select></label>
+            <label>New grade<select className="field mono" value={fresh} onChange={(e) => setFresh(e.target.value as LetterGrade)}>{LETTER_GRADES.map((g) => <option key={g} value={g}>{withPoints(g)}</option>)}</select></label>
             <label>Credits<input className="field mono" type="number" min={1} max={6} value={oldCredits} onChange={(e) => setOldCredits(Number(e.target.value))} /></label>
           </div>
           <p>Your CGPA becomes about <b className="mono big">{ok ? shown((cgpa * credits - GRADE_POINTS[old] * oldCredits + GRADE_POINTS[fresh] * oldCredits) / credits) : 'n/a'}</b></p>

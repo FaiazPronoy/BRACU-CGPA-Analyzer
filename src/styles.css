@@ -933,6 +933,10 @@ table.plain .num {
     grid-template-columns: minmax(0, 1fr);
     justify-items: center;
   }
+  /* the ring sits in the middle here, so the pills under it do too */
+  .hero-pills {
+    justify-content: center;
+  }
 }
 .hero-main {
   position: relative;
@@ -1181,7 +1185,7 @@ table.plain .num {
   width: 100%;
   max-width: 34px;
   min-height: 6px;
-  max-height: calc(100% - 44px);
+  max-height: calc(100% - 60px);
   border-radius: 8px 8px 4px 4px;
   background: linear-gradient(180deg, var(--grad-a), var(--grad-b));
 }
@@ -1197,6 +1201,14 @@ table.plain .num {
   font-size: 0.78rem;
   font-weight: 700;
   color: var(--ink-2);
+  text-align: center;
+  line-height: 1.2;
+}
+.grade-counts span small {
+  display: block;
+  font-family: var(--mono);
+  font-size: 0.68rem;
+  font-weight: 500;
 }
 .grade-counts b {
   font-family: var(--display);

@@ -6,7 +6,7 @@ import LiveCgpa from '../components/LiveCgpa';
 import StartOver from '../components/StartOver';
 import { ALL_GRADES, Attempt, Grade, gpaOf, nextSemester, semesterIndex, semesterSums, TERMS } from '../engine/grades';
 import { newId } from '../engine/gradesheet';
-import { count, two } from '../format';
+import { count, two, withPoints } from '../format';
 import { useStore } from '../store';
 
 const CODE = /^[A-Z]{3}\d{3}$/;
@@ -26,7 +26,7 @@ function CourseRow({ a, replaced }: { a: Attempt; replaced: boolean }) {
       <input className="field mono" type="number" min={0} max={6} step={0.5} aria-label={`Credits for ${a.code || 'this course'}`} value={a.credits}
         onChange={(e) => update(a.id, { credits: Math.max(0, Math.min(6, Number(e.target.value) || 0)) })} />
       <select className="field mono" aria-label={`Grade for ${a.code || 'this course'}`} value={a.grade} onChange={(e) => update(a.id, { grade: e.target.value as Grade })}>
-        {ALL_GRADES.map((g) => <option key={g} value={g}>{g}</option>)}
+        {ALL_GRADES.map((g) => <option key={g} value={g}>{withPoints(g)}</option>)}
       </select>
       <button type="button" className="icon-btn" aria-label={`Remove ${a.code || 'this course'}`} onClick={() => remove(a.id)}><Trash /></button>
     </div>

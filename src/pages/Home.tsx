@@ -8,7 +8,7 @@ import { candidates, scenarios } from '../engine/boost';
 import { GRADE_POINTS, honourOf, LETTER_GRADES, LetterGrade, levelOf, projectedCgpa, projectedSplit, standingOf, TermRow } from '../engine/grades';
 import { PROGRAMS } from '../engine/programs';
 import { gradeCounts } from '../engine/targets';
-import { count, signed, two } from '../format';
+import { count, signed, two, withPoints } from '../format';
 import { sampleTranscript } from '../sample';
 import { useStore } from '../store';
 
@@ -268,10 +268,10 @@ function Dashboard() {
           <h2 id="gr">Your grades</h2>
           <ul className="grade-counts" aria-label="How many of each grade">
             {counts.map(([g, n]) => (
-              <li key={g} className={['D+', 'D', 'D-', 'F'].includes(g) ? 'low' : g.startsWith('A') ? 'band-a' : g.startsWith('B') ? 'band-b' : g.startsWith('C') ? 'band-c' : undefined} aria-label={`${g}: ${n}`}>
+              <li key={g} className={['D+', 'D', 'D-', 'F'].includes(g) ? 'low' : g.startsWith('A') ? 'band-a' : g.startsWith('B') ? 'band-b' : g.startsWith('C') ? 'band-c' : undefined} aria-label={`${withPoints(g)}: ${n}`}>
                 <b aria-hidden="true">{n}</b>
-                <i style={{ height: `calc((100% - 44px) * ${(n / Math.max(...counts.map((c) => c[1]))).toFixed(3)})` }} />
-                <span aria-hidden="true">{g}</span>
+                <i style={{ height: `calc((100% - 60px) * ${(n / Math.max(...counts.map((c) => c[1]))).toFixed(3)})` }} />
+                <span aria-hidden="true">{g}<small>{g in GRADE_POINTS ? GRADE_POINTS[g as LetterGrade].toFixed(2) : ''}</small></span>
               </li>
             ))}
           </ul>
@@ -315,7 +315,7 @@ function Dashboard() {
               <li>
                 <span className="row" style={{ gap: 6 }}>All at
                   <select className="field inline mono" aria-label="Grade for every remaining course" value={custom} onChange={(e) => setCustom(e.target.value as LetterGrade)}>
-                    {LETTER_GRADES.filter((g) => g !== 'F').map((g) => <option key={g}>{g}</option>)}
+                    {LETTER_GRADES.filter((g) => g !== 'F').map((g) => <option key={g} value={g}>{withPoints(g)}</option>)}
                   </select>
                 </span>
                 <b>{two(projectedCgpa(s.sums, left, GRADE_POINTS[custom])!)}</b>

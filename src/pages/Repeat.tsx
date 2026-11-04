@@ -2,11 +2,11 @@ import { useEffect, useMemo, useState } from 'react';
 import { go } from '../App';
 import { Candidate, candidates, cgpaWithGains, gainFor, scenarios } from '../engine/boost';
 import { LETTER_GRADES, LetterGrade, semesterIndex, semesterName } from '../engine/grades';
-import { count, signedValue, two } from '../format';
+import { count, signedValue, two, withPoints } from '../format';
 import { useStore } from '../store';
 
 const HOPES = LETTER_GRADES.filter((g) => g !== 'F');
-const said = (g: LetterGrade) => (g.startsWith('A') ? `an ${g}` : `a ${g}`);
+const said = (g: LetterGrade) => `${g.startsWith('A') ? 'an' : 'a'} ${withPoints(g)}`;
 
 const since = (c: Candidate, next: string) => semesterIndex(next) - semesterIndex(c.firstSemester);
 
@@ -143,7 +143,7 @@ export default function Repeat() {
               return (
                 <li key={c.attempt.id}>
                   <span className="code">{c.attempt.code}</span>
-                  <span className="pick-title">{c.attempt.title || c.attempt.code}<em>{c.attempt.grade} to {hope}, {c.attempt.credits} credits, first taken {c.firstSemester}</em></span>
+                  <span className="pick-title">{c.attempt.title || c.attempt.code}<em>{withPoints(c.attempt.grade)} to {withPoints(hope)}, {c.attempt.credits} credits, first taken {c.firstSemester}</em></span>
                   <span className={`pill ${st.tone}`}>{st.text}</span>
                 </li>
               );
@@ -173,12 +173,12 @@ export default function Repeat() {
                     <input type="checkbox" id={`p-${c.attempt.id}`} checked={on} onChange={() => setPicked((p) => ({ ...p, [c.attempt.id]: on ? undefined : hope }))} />
                     <label htmlFor={`p-${c.attempt.id}`} className="pick-title">
                       <span><span className="code">{c.attempt.code}</span> {c.attempt.title}</span>
-                      <em>now {c.attempt.grade}, taken {c.attempt.semester} <span className={`pill ${st.tone}`}>{st.text}</span></em>
+                      <em>now {withPoints(c.attempt.grade)}, taken {c.attempt.semester} <span className={`pill ${st.tone}`}>{st.text}</span></em>
                     </label>
                     {on && (
                       <select className="field inline mono" aria-label={`Grade you expect in ${c.attempt.code}`} value={picked[c.attempt.id]}
                         onChange={(e) => setPicked((p) => ({ ...p, [c.attempt.id]: e.target.value as LetterGrade }))}>
-                        {HOPES.map((g) => <option key={g}>{g}</option>)}
+                        {HOPES.map((g) => <option key={g} value={g}>{withPoints(g)}</option>)}
                       </select>
                     )}
                     <span className="mono small" title="Your CGPA if only this course comes back">{two(alone)}</span>

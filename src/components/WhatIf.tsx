@@ -3,6 +3,7 @@ import { Cross, Plus, Undo } from './bits';
 import CgpaBar from './CgpaBar';
 import { ALL_GRADES, Attempt, Grade, GRADE_POINTS, semesterIndex, totals } from '../engine/grades';
 import { useStore } from '../store';
+import { withPoints } from '../format';
 
 interface Row { key: string; code: string; title: string; credits: number; grade: Grade; dropped: boolean; added?: boolean }
 
@@ -59,7 +60,7 @@ export default function WhatIf() {
                 ) : <span className="code">{r.code}</span>}
                 <span className="whatif-title">
                   {r.title}
-                  {was && was !== r.grade && <em>was {was}</em>}
+                  {was && was !== r.grade && <em>was {withPoints(was)}</em>}
                 </span>
                 {r.added ? (
                   <select className="field" aria-label={`Credits for ${r.code || 'the future course'}`} value={r.credits} onChange={(e) => set(r.key, { credits: Number(e.target.value) })}>
@@ -68,7 +69,7 @@ export default function WhatIf() {
                 ) : <span className="muted small whatif-credits">{r.credits} cr</span>}
                 <select className="field mono" aria-label={`Grade for ${r.code || 'the future course'}`} value={r.grade} disabled={r.dropped}
                   onChange={(e) => set(r.key, { grade: e.target.value as Grade })}>
-                  {ALL_GRADES.map((g) => <option key={g}>{g}</option>)}
+                  {ALL_GRADES.map((g) => <option key={g} value={g}>{withPoints(g)}</option>)}
                 </select>
                 <button type="button" className="icon-btn" aria-pressed={r.dropped}
                   aria-label={`${r.added ? 'Remove' : r.dropped ? 'Put back' : 'Leave out'} ${r.code || 'the future course'}`}
