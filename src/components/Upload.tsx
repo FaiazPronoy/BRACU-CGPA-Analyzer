@@ -34,7 +34,7 @@ export default function Upload({ onRead, big = false }: { onRead: (sheet: Parsed
         <span className="drop-icon"><FileIcon /></span>
         <div className="drop-text">
           <p className="drop-title">{busy ? 'Reading your grade sheet…' : 'Drop your grade sheet here'}</p>
-          <p className="muted small">The PDF from Connect: <b>Grade Sheet</b>, then <b>Download</b>.</p>
+          <p className="muted small">On Connect, open <b>Grade Sheet</b> and press <b>Download</b>.</p>
         </div>
         <input ref={input} type="file" accept="application/pdf,.pdf" hidden tabIndex={-1} onChange={(e: ChangeEvent<HTMLInputElement>) => read(e.target.files?.[0])} />
         <button type="button" className="btn btn-primary" disabled={busy} onClick={() => input.current?.click()}><UploadIcon /> Choose PDF</button>

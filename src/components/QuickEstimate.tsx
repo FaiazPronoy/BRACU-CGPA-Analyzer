@@ -40,7 +40,7 @@ export default function QuickEstimate({ intro = 'No grade sheet at hand? Type th
           <p>Your CGPA becomes about <b className="mono big">{ok ? shown((cgpa * credits - GRADE_POINTS[old] * oldCredits + GRADE_POINTS[fresh] * oldCredits) / credits) : 'n/a'}</b></p>
         </div>
       </div>
-      <p className="muted small">An estimate: the CGPA you type is already rounded, so this can be off by 0.01. Upload your grade sheet for the exact figure.</p>
+      <p className="muted small">This is an estimate. The CGPA you type is already rounded, so the result can be off by 0.01. Upload your grade sheet for the exact figure.</p>
     </section>
   );
 }

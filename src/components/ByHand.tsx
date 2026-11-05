@@ -15,7 +15,7 @@ export default function ByHand() {
       <ol className="how">
         <li>
           <b>List the courses that count.</b> Leave out P, W and I, courses numbered 001 to 099, and any attempt
-          your sheet marks NT (it was replaced by a later one). An F stays in: it adds credits but no points.
+          your sheet marks NT (it was replaced by a later one). Keep any F, since it adds credits but no points.
         </li>
         <li>
           <b>Points for each course:</b> grade point × credits. An A- in a 3 credit course is 3.7 × 3 = 11.1.
