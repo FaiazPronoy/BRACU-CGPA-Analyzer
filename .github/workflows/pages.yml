@@ -1,17 +1,16 @@
-name: Deploy to GitHub Pages
+name: Tests and deploy
 
 on:
   push:
     branches: [main]
+  pull_request:
   workflow_dispatch:
 
 permissions:
   contents: read
-  pages: write
-  id-token: write
 
 concurrency:
-  group: pages
+  group: pages-${{ github.ref }}
   cancel-in-progress: true
 
 jobs:
@@ -24,15 +23,36 @@ jobs:
           node-version: 22
           cache: npm
       - run: npm ci
+      - run: npm run typecheck
       - run: npm test
       - run: npm run build
-      - uses: actions/upload-pages-artifact@v4
+      - run: npm audit --omit=dev --audit-level=high
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Browser checks on the production build
+        run: |
+          pip install playwright
+          python -m playwright install --with-deps chromium
+          npx vite preview --port 5181 --strictPort --host 127.0.0.1 &
+          npx --yes wait-on@8 http://127.0.0.1:5181/
+          python tools/browser_checks.py
+        env:
+          HB_BASE: http://127.0.0.1:5181/
+          HB_BROWSER: chromium
+          HB_PROD: "1"
+      - if: github.event_name != 'pull_request'
+        uses: actions/upload-pages-artifact@v4
         with:
           path: dist
 
   deploy:
+    if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
     needs: build
     runs-on: ubuntu-latest
+    permissions:
+      pages: write
+      id-token: write
     environment:
       name: github-pages
       url: ${{ steps.deployment.outputs.page_url }}

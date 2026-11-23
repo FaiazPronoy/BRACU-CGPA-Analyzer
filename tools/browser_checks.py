@@ -168,6 +168,45 @@ def main():
         check("Start over clears every grade and goes back to the upload page", left == 0 and back, (left, back))
         ctx.close()
 
+        print("\n=== backup ===")
+        ctx = context(browser, "light")
+        page = ctx.new_page()
+        load_sample(page)
+        before = page.evaluate("JSON.parse(localStorage.getItem('cgpa-analyzer:v1')).attempts.length")
+        with page.expect_download() as got:
+            page.get_by_role("button", name="Save a backup").click()
+        backup = got.value.path()
+        page.get_by_role("button", name="Start over with a new grade sheet").click()
+        page.get_by_role("button", name="Yes, start over").click()
+        page.wait_for_timeout(300)
+        with page.expect_file_chooser() as chooser:
+            page.get_by_role("button", name="Restore a backup").click()
+        chooser.value.set_files(backup)
+        page.wait_for_selector(".hero-cgpa")
+        after = page.evaluate("JSON.parse(localStorage.getItem('cgpa-analyzer:v1')).attempts.length")
+        check("a saved backup restores every course", before > 0 and before == after, (before, after))
+        ctx.close()
+
+        if os.environ.get("HB_PROD"):
+            print("\n=== production build ===")
+            ctx = context(browser, "light")
+            page = ctx.new_page()
+            blocked = []
+            page.on("console", lambda m: blocked.append(m.text) if "Content Security Policy" in m.text else None)
+            page.goto(BASE)
+            page.evaluate("navigator.serviceWorker.ready.then(() => true)")
+            page.wait_for_timeout(600)
+            page.reload()
+            page.wait_for_load_state("networkidle")
+            load_sample(page)
+            check("the content security policy blocks nothing the app needs", not blocked, blocked[:2])
+            ctx.set_offline(True)
+            page.reload()
+            page.wait_for_selector(".hero-cgpa", timeout=8000)
+            check("the app opens offline with the saved grades", page.locator(".hero-cgpa").is_visible())
+            ctx.set_offline(False)
+            ctx.close()
+
         if SHEETS:
             print("\n=== real grade sheets ===")
             for sheet in SHEETS:
