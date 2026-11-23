@@ -1,31 +1,21 @@
 import { createContext, ReactNode, useContext, useEffect, useMemo, useState } from 'react';
 import { Attempt, nextSemester, semesterIndex, timeline, totals } from './engine/grades';
 import type { SheetTerm } from './engine/gradesheet';
+import { emptySaved, parseSaved, Saved } from './engine/persist';
 import { programByCode } from './engine/programs';
 
 // Everything a student types or uploads stays in this browser. There is no
-// server: nothing to leak, nothing to sign up for.
+// server: nothing to leak, nothing to sign up for. The key keeps its old name
+// so existing students keep their data; the version lives inside the value.
 const KEY = 'cgpa-analyzer:v1';
-
-interface Saved {
-  attempts: Attempt[];
-  // what the uploaded sheet printed, kept so the check can be shown again later
-  sheet: SheetTerm[] | null;
-  next: string | null; // the semester the student is planning for
-  program: string | null; // program code, from the sheet or picked by hand
-  total: number | null; // credits the degree needs, when the student corrects it
-}
-
-const empty: Saved = { attempts: [], sheet: null, next: null, program: null, total: null };
 
 const load = (): Saved => {
   try {
-    const raw = JSON.parse(localStorage.getItem(KEY) || 'null');
-    if (raw && Array.isArray(raw.attempts)) return { ...empty, ...raw };
+    return parseSaved(JSON.parse(localStorage.getItem(KEY) || 'null')) ?? emptySaved();
   } catch {
     /* private mode or a broken value: start fresh */
+    return emptySaved();
   }
-  return empty;
 };
 
 function useStoreValue() {
@@ -68,7 +58,9 @@ function useStoreValue() {
     remove: (id: string) => setSaved((s) => ({ ...s, sheet: null, attempts: s.attempts.filter((a) => a.id !== id) })),
     removeSemester: (name: string) => setSaved((s) => ({ ...s, sheet: null, attempts: s.attempts.filter((a) => a.semester !== name) })),
     setNext: (next: string) => setSaved((s) => ({ ...s, next })),
-    clear: () => setSaved(empty),
+    restore: (backup: Saved) => setSaved(backup),
+    snapshot: () => saved,
+    clear: () => setSaved(emptySaved()),
   };
 }
 
