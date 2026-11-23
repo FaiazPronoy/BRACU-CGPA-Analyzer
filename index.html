@@ -28,7 +28,7 @@
         "author": { "@type": "Person", "name": "Faiaz Abrar Zaman Pronoy" }
       }
     </script>
-    <meta name="theme-color" content="#FFEFF3" media="(prefers-color-scheme: light)" />
+    <meta name="theme-color" content="#FFFFFF" media="(prefers-color-scheme: light)" />
     <meta name="theme-color" content="#0C0A16" media="(prefers-color-scheme: dark)" />
     <link rel="icon" href="./favicon.svg" type="image/svg+xml" />
     <link rel="preconnect" href="https://fonts.googleapis.com" />
@@ -37,16 +37,12 @@
       href="https://fonts.googleapis.com/css2?family=Red+Hat+Text:wght@400;500;600;700&family=Red+Hat+Display:wght@500;600;700;800&family=Red+Hat+Mono:wght@400;500;600&display=swap"
       rel="stylesheet"
     />
-    <script>
-      try {
-        var t = localStorage.getItem('cgpa-analyzer:theme');
-        if (t === 'dark' || (!t && matchMedia('(prefers-color-scheme: dark)').matches)) document.documentElement.classList.add('dark');
-      } catch (e) {}
-    </script>
+    <link rel="manifest" href="./manifest.webmanifest" />
+    <script src="./theme.js"></script>
   </head>
   <body>
     <div id="root">
-      <main style="max-width: 640px; margin: 48px auto; padding: 0 16px; font-family: Manrope, sans-serif; line-height: 1.6">
+      <main style="max-width: 640px; margin: 48px auto; padding: 0 16px; font-family: 'Red Hat Text', system-ui, sans-serif; line-height: 1.6">
         <h1>BRACU CGPA Analyzer</h1>
         <p>A free CGPA calculator and planner for BRAC University students. Upload the grade sheet PDF from Connect, check every semester's GPA, and see which courses to repeat or retake to raise your CGPA the fastest.</p>
         <h2>How is CGPA calculated at BRACU?</h2>
