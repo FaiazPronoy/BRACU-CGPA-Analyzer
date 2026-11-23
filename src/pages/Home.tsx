@@ -1,20 +1,48 @@
-import { useState } from 'react';
+import { useMemo, useState } from 'react';
 import { go } from '../App';
-import { Arrow, Calendar, Check, Printer, Rise, Target } from '../components/bits';
+import Backup from '../components/Backup';
+import { Printer } from '../components/bits';
 import Chart from '../components/Chart';
 import ImportSheet from '../components/ImportSheet';
 import QuickEstimate from '../components/QuickEstimate';
 import { candidates, scenarios } from '../engine/boost';
-import { GRADE_POINTS, honourOf, LETTER_GRADES, LetterGrade, levelOf, projectedCgpa, projectedSplit, standingOf, TermRow } from '../engine/grades';
+import { GRADE_POINTS, honourOf, LETTER_GRADES, LetterGrade, levelOf, nextSemester, projectedCgpa, projectedSplit, standingOf, TermRow, timeline, totals } from '../engine/grades';
 import { PROGRAMS } from '../engine/programs';
 import { gradeCounts } from '../engine/targets';
-import { count, signed, two, withPoints } from '../format';
+import { count, signed, signedValue, two, withPoints } from '../format';
 import { sampleTranscript } from '../sample';
 import { useStore } from '../store';
 
 const LEVEL = { freshman: 'Freshman', sophomore: 'Sophomore', junior: 'Junior', senior: 'Senior', advancedSenior: 'Advanced Senior' };
 const HONOUR = { highest: 'Highest Distinction', high: 'High Distinction', distinction: 'Distinction' };
 const STANDING = { good: 'Good standing', probation: 'On probation', review: 'Under review' };
+
+// the landing preview is the real engine run on the sample student, never a mock-up
+function SamplePreview() {
+  const { rows, cgpa, best, after } = useMemo(() => {
+    const attempts = sampleTranscript();
+    const t = totals(attempts);
+    const terms = timeline(attempts);
+    const plan = scenarios(t.sums, candidates(attempts, nextSemester(terms[terms.length - 1].semester), 'A'), 1).rules;
+    return { rows: terms, cgpa: t.cgpa!, best: plan.chosen[0] ?? null, after: plan.cgpa };
+  }, []);
+  return (
+    <section className="preview" aria-labelledby="preview-title">
+      <div className="preview-head">
+        <h2 id="preview-title">What you get</h2>
+        <span className="muted small">Sample student, CGPA <b className="mono">{two(cgpa)}</b></span>
+      </div>
+      <Chart rows={rows} />
+      {best && after !== null && (
+        <p className="preview-move">
+          <span className="code">{best.attempt.code}</span>
+          <span>{best.kind === 'retake' ? 'Retake' : 'Repeat'}, {withPoints(best.attempt.grade)} to {withPoints('A')}</span>
+          <b className="mono">{two(cgpa)} to {two(after)}</b>
+        </p>
+      )}
+    </section>
+  );
+}
 
 function Landing() {
   const store = useStore();
@@ -23,12 +51,12 @@ function Landing() {
     <div className="landing">
       <section className="landing-hero">
         <div className="landing-copy">
-          <h1>Plan your way to a higher <span className="accent">CGPA</span>.</h1>
-          <p className="lead">Upload the grade sheet from Connect. You get every semester at a glance, the repeats or retakes that lift your CGPA most, and what your target really takes.</p>
+          <h1>Plan your way to a higher CGPA.</h1>
+          <p className="lead">Upload your Connect grade sheet. See which repeats help most and what your target takes.</p>
           <ol className="steps">
             <li><b>1</b><span>On Connect, open <em>Grade Sheet</em> and press <em>Download</em>.</span></li>
             <li><b>2</b><span>Drop the PDF here. It is read on your device.</span></li>
-            <li><b>3</b><span>Every semester is checked against your sheet, then your dashboard opens.</span></li>
+            <li><b>3</b><span>Every semester is checked against your sheet.</span></li>
           </ol>
         </div>
         <div className="card landing-card">
@@ -38,27 +66,18 @@ function Landing() {
           </div>
           <div role="tabpanel" id="p-up" aria-labelledby="t-up" hidden={tab !== 'upload'}>
             <ImportSheet big />
-            <div className="or"><span>or</span></div>
             <div className="landing-alt">
               <button type="button" className="btn btn-line" onClick={() => go('courses')}>Type my grades in</button>
+              <button type="button" className="btn btn-line" onClick={() => { store.setAll(sampleTranscript(), null, 'CSE'); go('home'); }}>Or try a sample student</button>
             </div>
-            <button type="button" className="link-btn small sample-link" onClick={() => { store.setAll(sampleTranscript(), null, 'CSE'); go('home'); }}>Or try a sample student</button>
+            <Backup canSave={false} />
           </div>
           <div role="tabpanel" id="p-qe" aria-labelledby="t-qe" hidden={tab !== 'estimate'}>
-            <QuickEstimate bare intro="Type the CGPA and credits shown on Connect, and see what next semester or a repeat would do. Nothing is uploaded." />
+            <QuickEstimate bare intro="Type the CGPA and credits shown on Connect. Nothing is uploaded." />
           </div>
         </div>
       </section>
-      <section className="features" aria-label="What BRACU CGPA Analyzer does">
-        {[
-          ['See every semester', 'A graph of your CGPA, your best and toughest terms, and your VC\'s and Dean\'s Lists.'],
-          ['Know what to repeat', 'The repeats or retakes that lift your CGPA most, within BRACU\'s rules.'],
-          ['Hit your target', 'Exactly what you need for 3.50 or any CGPA, or a clear answer if it cannot be done.'],
-          ['Counted right', 'BRACU\'s rounding and retake rules, checked against real grade sheets.'],
-        ].map(([h, p]) => (
-          <div key={h} className="feature"><Check /><div><h3>{h}</h3><p>{p}</p></div></div>
-        ))}
-      </section>
+      <SamplePreview />
     </div>
   );
 }
@@ -73,15 +92,15 @@ function saveSummary(cgpa: number, credits: number, standing: string, vc: number
   const ink = css.getPropertyValue('--ink').trim() || '#15142A';
   g.fillStyle = '#FFFFFF';
   g.fillRect(0, 0, c.width, c.height);
-  g.fillStyle = ink;
+  g.fillStyle = ink === '#F5EFF7' ? '#15142A' : ink;
   g.font = '600 34px "Red Hat Display", sans-serif';
   g.fillText('My CGPA', 64, 96);
   g.font = '800 150px "Red Hat Display", sans-serif';
   g.fillStyle = cgpa >= 2 ? '#6A2BD4' : '#B3123A';
   g.fillText(two(cgpa), 56, 260);
-  g.fillStyle = ink;
+  g.fillStyle = '#15142A';
   g.font = '500 32px "Red Hat Text", sans-serif';
-  [`${credits} credits earned`, standing, `Dean's List ${dean + vc} times, VC's List ${vc} times`]
+  [`${credits} credits earned`, standing, `Dean's List ${dean} times, VC's List ${vc} times`]
     .filter(Boolean).forEach((line, k) => g.fillText(line, 64, 350 + k * 52));
   g.fillStyle = '#5A5068';
   g.font = '400 24px "Red Hat Text", sans-serif';
@@ -105,7 +124,7 @@ function Highlights({ rows }: { rows: TermRow[] }) {
     ['Biggest drop', down ? signed(down.change!) : 'Never dropped', down?.semester ?? '', down ? 'pen' : undefined],
   ];
   return (
-    <section className="card" aria-labelledby="hl">
+    <section className="sheet" aria-labelledby="hl">
       <h2 id="hl">Highlights</h2>
       <ul className="facts">
         {items.map(([label, value, sem, tone]) => (
@@ -138,6 +157,16 @@ function Ring({ value, line = 2 }: { value: number; line?: number }) {
   );
 }
 
+function Rule({ met, label, value }: { met: boolean; label: string; value: string }) {
+  return (
+    <li className={met ? 'yes' : 'wait'}>
+      <span className="mark" aria-hidden="true">{met ? '✓' : '·'}</span>
+      <span className="rule-label">{label}</span>
+      <b>{value}</b>
+    </li>
+  );
+}
+
 function Dashboard() {
   const store = useStore();
   const { totals: s, rows, valid, next, programInfo, needed } = store;
@@ -151,12 +180,17 @@ function Dashboard() {
   const left = needed ? Math.max(0, needed - s.earned) : null;
   const pct = needed ? Math.min(100, Math.round((s.earned / needed) * 100)) : null;
   const allA = left ? projectedCgpa(s.sums, left, 4) : null;
-  const plan = next ? scenarios(s.sums, candidates(valid, next, 'A'), 3).rules : null;
+  const pool = next ? candidates(valid, next, 'A') : [];
+  const plan = next ? scenarios(s.sums, pool, 3).rules : null;
+  const single = next ? scenarios(s.sums, pool, 1).rules : null;
+  const move = single?.chosen[0] ?? null;
   const order = [...LETTER_GRADES, 'P', 'I', 'W'] as string[];
   const counts = [...gradeCounts([...s.counted.values()].map((a) => a.grade))].sort((x, y) => order.indexOf(x[0]) - order.indexOf(y[0]));
+  const line = standing?.threshold ?? 2;
+  const lists = dean.length + vc.length;
 
   return (
-    <div className="stack">
+    <div className="stack transcript">
       <section className="hero" aria-label="Your result">
         <div className="hero-main">
           <Ring value={cgpa} line={standing?.threshold} />
@@ -166,105 +200,86 @@ function Dashboard() {
             <p className="hero-of">out of 4.00</p>
           </div>
         </div>
-        <div className="hero-side">
-          <div className="hero-pills">
-            {standing && <span className={`pill ${standing.status === 'good' ? 'good' : 'pen'}`}>{STANDING[standing.status]}</span>}
-            <span className="pill">{LEVEL[levelOf(s.earned)]}</span>
-            {honour && <span className="pill navy">{HONOUR[honour]}</span>}
+        <dl className="ledger">
+          <div><dt>Standing</dt><dd className={standing && standing.status !== 'good' ? 'pen' : 'good'}>{standing ? STANDING[standing.status] : 'Not known'}</dd></div>
+          <div><dt>Level</dt><dd>{LEVEL[levelOf(s.earned)]}</dd></div>
+          <div>
+            <dt>Credits</dt>
+            <dd className="mono">{s.earned}{needed ? ` / ${needed}` : ''}</dd>
+            {pct !== null && <div className="progress" role="progressbar" aria-valuemin={0} aria-valuemax={needed!} aria-valuenow={s.earned} aria-label="Credits earned"><span style={{ width: `${pct}%` }} /></div>}
           </div>
-          <div className="hero-stats">
-            <div>
-              <span>Credits</span>
-              <b>{s.earned}{needed ? <small> / {needed}</small> : null}</b>
-              {pct !== null && <div className="progress" role="progressbar" aria-valuemin={0} aria-valuemax={needed!} aria-valuenow={s.earned} aria-label="Credits earned"><span style={{ width: `${pct}%` }} /></div>}
-            </div>
-            <div><span>VC's List</span><b>{vc.length}</b></div>
-            <div><span>Dean's List</span><b>{dean.length}</b></div>
-          </div>
-          {allA !== null && left! > 0 && <p className="hero-note">Straight A's from here would finish at <b>{two(allA)}</b>.</p>}
-        </div>
+          <div><dt>VC's List</dt><dd className="mono">{vc.length}</dd></div>
+          <div><dt>Dean's List</dt><dd className="mono">{dean.length}</dd></div>
+          {honour && <div><dt>Honours</dt><dd>{HONOUR[honour]}</dd></div>}
+          {allA !== null && left! > 0 && <div><dt>Straight A finish</dt><dd className="mono">{two(allA)}</dd></div>}
+        </dl>
       </section>
 
-      <section className="card" aria-labelledby="st">
-        <div className="card-head">
-          <h2 id="st">Standing and lists</h2>
-          <button type="button" className="btn btn-quiet btn-sm no-print" onClick={() => saveSummary(cgpa, s.earned, standing ? STANDING[standing.status] : '', vc.length, dean.length)}>Save as image</button>
-        </div>
-        {standing && standing.status !== 'good' && (
-          <p className="probation-note" role="alert">
-            Your CGPA has been under {two(standing.threshold)} for {count(standing.semestersBelow, 'semester')}. {standing.status === 'review'
-              ? 'That is more than the rules allow, so your case is reviewed by the university.'
-              : `You have ${count(standing.allowed - standing.semestersBelow, 'more semester')} to bring it back to ${two(standing.threshold)}.`}
-          </p>
-        )}
-        <ul className="checklist">
-          <li className={cgpa >= (standing?.threshold ?? 2) ? 'yes' : 'no'}>
-            <span className="mark" aria-hidden="true">{cgpa >= (standing?.threshold ?? 2) ? '✓' : '!'}</span>
-            <span><b>CGPA {two(standing?.threshold ?? 2)} or more</b><br /><span className="muted small">Below it you are on probation. Yours is {two(cgpa)}.</span></span>
-          </li>
-          <li className={dean.length + vc.length ? 'yes' : 'wait'}>
-            <span className="mark" aria-hidden="true">{dean.length + vc.length ? '✓' : '·'}</span>
-            <span><b>Dean's List: a semester GPA of 3.70 or more</b><br /><span className="muted small">With at least 12 credits of letter grades that semester. {dean.length + vc.length ? `You made it ${count(dean.length + vc.length, 'time')}.` : 'Not yet.'}</span></span>
-          </li>
-          <li className={vc.length ? 'yes' : 'wait'}>
-            <span className="mark" aria-hidden="true">{vc.length ? '✓' : '·'}</span>
-            <span><b>VC's List: a semester GPA of 3.90 or more</b><br /><span className="muted small">Same 12 credit rule. {vc.length ? `You made it ${count(vc.length, 'time')}.` : 'Not yet.'}</span></span>
-          </li>
-        </ul>
+      {standing && standing.status !== 'good' && (
+        <p className="probation-note" role="alert">
+          Under {two(standing.threshold)} for {count(standing.semestersBelow, 'semester')}. {standing.status === 'review'
+            ? 'That is more than the rules allow, so the university reviews your case.'
+            : `${count(standing.allowed - standing.semestersBelow, 'more semester')} to get back to ${two(standing.threshold)}.`}
+        </p>
+      )}
+
+      <section className="next-move" aria-labelledby="move">
+        <h2 id="move">Best next move</h2>
+        {move && single?.cgpa != null ? (
+          <a href="#/repeat" className="move-row">
+            <span className="code">{move.attempt.code}</span>
+            <span className="move-what">{move.kind === 'retake' ? 'Retake' : 'Repeat'}, {withPoints(move.attempt.grade)} to {withPoints('A')}</span>
+            <b className="mono">{two(single.cgpa)}</b>
+            <span className="pill good">{signedValue(single.cgpa - cgpa)}</span>
+          </a>
+        ) : <p className="muted">No repeat is open to you right now.</p>}
+        <nav className="move-links" aria-label="Planning tools">
+          <a href="#/repeat">{plan && plan.chosen.length ? `Best ${count(plan.chosen.length, 'course')}: ${two(plan.cgpa!)}` : 'Repeat or Retake'}</a>
+          <a href="#/plan">Plan next semester</a>
+          <a href="#/plan?target" onClick={(e) => { e.preventDefault(); sessionStorage.setItem('cgpa-analyzer:planTab', 'target'); go('plan'); }}>Reach a target</a>
+        </nav>
       </section>
 
-      <section className="actions" aria-label="What would you like to do?">
-        <a href="#/repeat" className="action">
-          <span className="action-icon"><Rise /></span>
-          <span className="action-text">
-            <b>Repeat or Retake</b>
-            <span>{plan && plan.chosen.length ? `Your best ${count(plan.chosen.length, 'course')} could take you to ${two(plan.cgpa!)}.` : 'See which courses are worth taking again.'}</span>
-          </span>
-          <Arrow />
-        </a>
-        <a href="#/plan" className="action">
-          <span className="action-icon"><Calendar /></span>
-          <span className="action-text"><b>Plan next semester</b><span>Try the grades you expect before they happen.</span></span>
-          <Arrow />
-        </a>
-        <a href="#/plan?target" onClick={(e) => { e.preventDefault(); sessionStorage.setItem('cgpa-analyzer:planTab', 'target'); go('plan'); }} className="action">
-          <span className="action-icon"><Target /></span>
-          <span className="action-text"><b>Reach a target</b><span>What 3.50, 3.80 or any CGPA would take.</span></span>
-          <Arrow />
-        </a>
-      </section>
-
-      <section className="card" aria-labelledby="trend">
+      <section className="sheet" aria-labelledby="trend">
         <div className="card-head">
           <h2 id="trend">Semester by semester</h2>
-          <div className="row">
+          <div className="row no-print">
             <button type="button" className="btn btn-quiet btn-sm" aria-pressed={asTable} onClick={() => setAsTable((v) => !v)}>{asTable ? 'Show the graph' : 'Show as a table'}</button>
-            <button type="button" className="btn btn-quiet btn-sm no-print" onClick={() => window.print()}><Printer /> Print</button>
+            <button type="button" className="btn btn-quiet btn-sm" onClick={() => window.print()}><Printer /> Print</button>
           </div>
         </div>
-        {asTable ? (
-          <div className="table-wrap">
-            <table className="plain">
-              <thead><tr><th scope="col">Semester</th><th scope="col" className="num">Credits</th><th scope="col" className="num">GPA</th><th scope="col" className="num">CGPA</th><th scope="col">List</th></tr></thead>
-              <tbody>
-                {rows.map((r) => (
-                  <tr key={r.semester}>
-                    <th scope="row">{r.semester}</th>
-                    <td className="num">{r.attempted}</td>
-                    <td className="num">{r.gpa !== null ? two(r.gpa) : 'n/a'}</td>
-                    <td className="num">{r.cgpa !== null ? two(r.cgpa) : 'n/a'}</td>
-                    <td>{r.list ? <span className={`pill ${r.list === 'vc' ? 'navy' : 'good'}`}>{r.list === 'vc' ? "VC's List" : "Dean's List"}</span> : ''}</td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
-        ) : <Chart rows={rows} />}
+        <div className={asTable ? 'table-wrap' : 'table-wrap print-only'}>
+          <table className="plain">
+            <thead><tr><th scope="col">Semester</th><th scope="col" className="num">Credits</th><th scope="col" className="num">GPA</th><th scope="col" className="num">CGPA</th><th scope="col">List</th></tr></thead>
+            <tbody>
+              {rows.map((r) => (
+                <tr key={r.semester}>
+                  <th scope="row">{r.semester}</th>
+                  <td className="num">{r.attempted}</td>
+                  <td className="num">{r.gpa !== null ? two(r.gpa) : 'n/a'}</td>
+                  <td className="num">{r.cgpa !== null ? two(r.cgpa) : 'n/a'}</td>
+                  <td>{r.list ? <span className={`pill ${r.list === 'vc' ? 'navy' : 'good'}`}>{r.list === 'vc' ? "VC's List" : "Dean's List"}</span> : ''}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+        {!asTable && <div className="no-print"><Chart rows={rows} /></div>}
+      </section>
+
+      <section className="sheet" aria-labelledby="st">
+        <h2 id="st">Standing and lists</h2>
+        <ul className="rules-ledger">
+          <Rule met={cgpa >= line} label={`CGPA ${two(line)} or more`} value={two(cgpa)} />
+          <Rule met={lists > 0} label="Dean's List: GPA 3.70 or more" value={lists ? count(lists, 'time') : 'Not yet'} />
+          <Rule met={vc.length > 0} label="VC's List: GPA 3.90 or more" value={vc.length ? count(vc.length, 'time') : 'Not yet'} />
+        </ul>
+        <p className="muted small rule-foot">Both lists need at least 12 credits of letter grades in the semester.{lists > 0 ? ` On a list: ${rows.filter((r) => r.list).map((r) => `${r.semester} (${r.list === 'vc' ? 'VC' : 'Dean'}, ${two(r.gpa!)})`).join(', ')}.` : ''}</p>
       </section>
 
       <div className="two">
         <Highlights rows={rows} />
-        <section className="card" aria-labelledby="gr">
+        <section className="sheet" aria-labelledby="gr">
           <h2 id="gr">Your grades</h2>
           <ul className="grade-counts" aria-label="How many of each grade">
             {counts.map(([g, n]) => (
@@ -275,18 +290,13 @@ function Dashboard() {
               </li>
             ))}
           </ul>
-          {vc.length + dean.length > 0 ? (
-            <p className="muted small" style={{ marginTop: 12 }}>
-              On a list: {rows.filter((r) => r.list).map((r) => `${r.semester} (${r.list === 'vc' ? 'VC' : 'Dean'}, ${two(r.gpa!)})`).join(', ')}.
-            </p>
-          ) : <p className="muted small" style={{ marginTop: 12 }}>No VC's or Dean's List yet: 12 credits at 3.70 or more gets you there.</p>}
         </section>
       </div>
 
-      <section className="card" aria-labelledby="grad">
+      <section className="sheet" aria-labelledby="grad">
         <div className="card-head">
           <h2 id="grad">Your CGPA at graduation</h2>
-          <div className="row">
+          <div className="row no-print">
             <label className="sr-only" htmlFor="program">Program</label>
             <select id="program" className="field inline" value={programInfo?.code ?? ''} onChange={(e) => store.setProgram(e.target.value || null)}>
               <option value="">Pick your program</option>
@@ -301,7 +311,7 @@ function Dashboard() {
           <p className="muted">You have all {needed} credits. Your final CGPA is {two(cgpa)}, unless a Repeat or Retake changes it.</p>
         ) : (
           <>
-            <p className="muted small">{left} credits to go. If they go like this, you graduate with:</p>
+            <p className="muted small">{left} credits to go.</p>
             <ul className="outcomes">
               {[
                 ['Straight A (4.00)', projectedCgpa(s.sums, left, 4)],
@@ -324,6 +334,11 @@ function Dashboard() {
             </ul>
           </>
         )}
+      </section>
+
+      <section className="data-row no-print" aria-label="Your data">
+        <Backup />
+        <button type="button" className="btn btn-quiet btn-sm" onClick={() => saveSummary(cgpa, s.earned, standing ? STANDING[standing.status] : '', vc.length, dean.length)}>Save as image</button>
       </section>
     </div>
   );

@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from 'react';
 import { go } from '../App';
-import { Candidate, candidates, cgpaWithGains, gainFor, scenarios } from '../engine/boost';
+import { bestWithinCredits, Candidate, candidates, cgpaWithGains, gainFor, scenarios } from '../engine/boost';
 import { LETTER_GRADES, LetterGrade, semesterIndex, semesterName } from '../engine/grades';
 import { count, signedValue, two, withPoints } from '../format';
 import { useStore } from '../store';
@@ -27,6 +27,7 @@ export default function Repeat() {
   const [wide, setWide] = useState(false);
   const [picked, setPicked] = useState<Record<string, LetterGrade | undefined>>({});
   const [showAll, setShowAll] = useState(false);
+  const [budget, setBudget] = useState(9);
 
   const all = useMemo(() => (next ? candidates(valid, next, hope) : []), [valid, next, hope]);
   const pool = all.filter((c) => (wide ? c.allowed !== 'no' : c.allowed === 'yes'));
@@ -52,17 +53,14 @@ export default function Repeat() {
   const mine = cgpaWithGains(s.sums, chosen.map((c) => gainFor(c.attempt, picked[c.attempt.id]!)));
   const semesters = [0, 1, 2, 3].map((i) => semesterName(semesterIndex(latest) + 1 + i));
   const credits = plan.chosen.reduce((t, c) => t + c.attempt.credits, 0);
+  const byCredits = bestWithinCredits(s.sums, pool, budget);
 
   return (
     <div className="stack">
       <div className="page-head page-head-split">
         <div className="page-head">
           <h1>Repeat or Retake</h1>
-          <p className="lead">Tell us how many courses you want to take again, and we will pick the ones that raise your CGPA the&nbsp;most.</p>
-          <p className="muted small explain">
-            <b>Repeat</b> means taking a course you passed again, to get a better grade. <b>Retake</b> means taking a course you
-            failed (F) again. Either way, the new grade takes the place of the old one in your&nbsp;CGPA.
-          </p>
+          <p className="lead">Pick how many courses. We find the ones that lift your CGPA most.</p>
         </div>
         <div className="now-card" aria-label="Your CGPA now">
           <span>Your CGPA now</span>
@@ -96,10 +94,10 @@ export default function Repeat() {
         </p>
         <div className="toggle" role="radiogroup" aria-label="Which courses">
           <button type="button" role="radio" aria-checked={!wide} onClick={() => setWide(false)}>
-            <b>Courses from my last 2 semesters</b><span>Courses you took in your last 2 semesters, plus any course you got an F in. You can take these at advising without asking anyone.</span>
+            <b>Courses from my last 2 semesters</b><span>Plus any F. No permission needed at advising.</span>
           </button>
           <button type="button" role="radio" aria-checked={wide} onClick={() => setWide(true)}>
-            <b>Also older courses</b><span>Also counts courses you took more than 2 semesters ago. For these you need your Chairperson's permission.</span>
+            <b>Also older courses</b><span>Needs your Chairperson's permission.</span>
           </button>
         </div>
       </section>
@@ -151,6 +149,33 @@ export default function Repeat() {
           </ul>
           {plan.steps.length > 1 && <p className="muted small">If you take fewer: {plan.steps.map((st) => `${count(st.count, 'course')}: ${two(st.cgpa!)}`).join(' · ')}</p>}
           {credits > 15 && <p className="small warn-text">That is {credits} credits, more than one semester (15) holds, so spread them over two.</p>}
+        </section>
+      )}
+
+      {pool.length > 0 && (
+        <section className="card" aria-labelledby="budget-title">
+          <div className="card-head">
+            <h2 id="budget-title">Best use of your credits</h2>
+            <label className="row small">Credits I can spare
+              <select className="field inline mono" value={budget} onChange={(e) => setBudget(Number(e.target.value))}>
+                {[3, 4.5, 6, 7.5, 9, 12, 15].map((c) => <option key={c} value={c}>{c}</option>)}
+              </select>
+            </label>
+          </div>
+          {byCredits.chosen.length ? (
+            <>
+              <p className="result-number">{two(byCredits.cgpa!)} <span className="pill good">{signedValue(byCredits.cgpa! - s.cgpa)}</span></p>
+              <ul className="picks">
+                {byCredits.chosen.map((c) => (
+                  <li key={c.attempt.id}>
+                    <span className="code">{c.attempt.code}</span>
+                    <span className="pick-title">{c.attempt.title || c.attempt.code}<em>{withPoints(c.attempt.grade)} to {withPoints(hope)}, {c.attempt.credits} credits</em></span>
+                  </li>
+                ))}
+              </ul>
+              <p className="muted small">Uses {byCredits.chosen.reduce((t, c) => t + c.attempt.credits, 0)} of {budget} credits.</p>
+            </>
+          ) : <p className="muted">No course fits in {budget} credits.</p>}
         </section>
       )}
 
