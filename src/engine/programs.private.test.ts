@@ -16,5 +16,5 @@ describe.skipIf(!files.length)('program on real grade sheets', () => {
     const sheet = parsePages([cells]);
     console.log(file, '->', sheet.program, '->', detectProgram(sheet.program)?.code);
     expect(detectProgram(sheet.program)).not.toBeNull();
-  });
+  }, 30000); // the first PDF also loads pdf.js, which can pass the 5 second default
 });

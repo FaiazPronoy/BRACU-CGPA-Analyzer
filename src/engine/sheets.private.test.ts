@@ -32,5 +32,5 @@ describe.skipIf(!files.length)('real grade sheets', () => {
       const ours = Object.fromEntries(timeline(sheet.attempts).map((r) => [r.semester, r.list]));
       expect(ours).toEqual(lists);
     }
-  });
+  }, 30000); // the first PDF also loads pdf.js, which can pass the 5 second default
 });
