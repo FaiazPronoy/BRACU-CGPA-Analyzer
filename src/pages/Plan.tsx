@@ -5,6 +5,7 @@ import QuickEstimate from '../components/QuickEstimate';
 import WhatIf from '../components/WhatIf';
 import { Candidate, candidates } from '../engine/boost';
 import { add, gpaOf, LETTER_GRADES, LetterGrade, neededGpa, Sums } from '../engine/grades';
+import { compareScenario, roadmap, ScenarioRow } from '../engine/roadmap';
 import { planTarget } from '../engine/targets';
 import { count, signedValue, two, withPoints } from '../format';
 import { useStore } from '../store';
@@ -16,6 +17,7 @@ const ceil2 = (v: number) => Math.ceil(v * 100 - 1e-9) / 100;
 
 function NextSemester({ sums }: { sums: Sums }) {
   const [rows, setRows] = useState<Row[]>(() => [newRow(), newRow(), newRow(), newRow()]);
+  const [saved, setSaved] = useState<ScenarioRow[][]>([]);
   const set = (key: number, patch: Partial<Row>) => setRows((r) => r.map((x) => (x.key === key ? { ...x, ...patch } : x)));
   const term = gpaOf(rows.reduce((acc, r) => add(acc, r.grade, r.credits), { points: 0, credits: 0 }));
   const before = gpaOf(sums);
@@ -46,16 +48,36 @@ function NextSemester({ sums }: { sums: Sums }) {
           {before !== null && after !== null && after !== before && <em className={after > before ? 'up' : 'down'}>{signedValue(after - before)}</em>}</div>
         <div><span>Credits</span><b>{credits}</b>{credits > 15 ? <em className="down">over 15 needs approval</em> : credits < 9 ? <em>under 9 is part-time</em> : null}</div>
       </div>
+      <div className="row compare-actions">
+        <button type="button" className="btn btn-line btn-sm" disabled={saved.length >= 3} onClick={() => setSaved((x) => [...x, rows.map(({ credits: c, grade }) => ({ credits: c, grade }))])}>Save to compare</button>
+        {saved.length > 0 && <button type="button" className="btn btn-quiet btn-sm" onClick={() => setSaved([])}>Clear</button>}
+        {saved.length >= 3 && <span className="muted small">Up to 3 plans.</span>}
+      </div>
+      {saved.length > 0 && (
+        <div className="table-wrap">
+          <table className="plain">
+            <thead><tr><th scope="col">Plan</th><th scope="col" className="num">Credits</th><th scope="col" className="num">GPA</th><th scope="col" className="num">CGPA</th></tr></thead>
+            <tbody>
+              {saved.map((plan, i) => {
+                const c = compareScenario(sums, `Plan ${i + 1}`, plan);
+                return <tr key={c.name}><th scope="row">{c.name}</th><td className="num">{c.credits}</td><td className="num">{two(c.gpa ?? 0)}</td><td className="num">{two(c.cgpa ?? 0)}</td></tr>;
+              })}
+            </tbody>
+          </table>
+        </div>
+      )}
     </section>
   );
 }
 
-function Target({ sums, earned, needed, byRules, withPermission }: { sums: Sums; earned: number; needed: number | null; byRules: Candidate[]; withPermission: Candidate[] }) {
+function Target({ sums, earned, needed, first, byRules, withPermission }: { sums: Sums; earned: number; needed: number | null; first: string | null; byRules: Candidate[]; withPermission: Candidate[] }) {
   const now = gpaOf(sums);
   const [target, setTarget] = useState(() => Math.min(4, Math.max(2, Math.ceil(((now ?? 3) + 0.1) * 20) / 20)));
   const [left, setLeft] = useState(() => Math.max(0, (needed ?? 136) - earned));
+  const [perTerm, setPerTerm] = useState(12);
   const need = neededGpa(sums, target, left);
   const plan = planTarget(sums, left, target, byRules);
+  const route = roadmap(sums, target, left, perTerm, first ?? 'Spring 2027');
 
   let result;
   if (now !== null && now >= target && (left === 0 || (need !== null && need <= 0))) {
@@ -78,6 +100,27 @@ function Target({ sums, earned, needed, byRules, withPermission }: { sums: Sums;
           ))}
         </ul>
         <p className="muted small">Each line is the least you need of the higher grade. A+ counts the same as A.</p>
+        {route.terms.length > 0 && (
+          <>
+            <div className="card-head route-head">
+              <h3>Semester roadmap</h3>
+              <label className="row small">Credits a semester
+                <select className="field inline mono" value={perTerm} onChange={(e) => setPerTerm(Number(e.target.value))}>
+                  {[9, 10.5, 12, 13.5, 15].map((c) => <option key={c} value={c}>{c}</option>)}
+                </select>
+              </label>
+            </div>
+            <div className="table-wrap">
+              <table className="plain">
+                <thead><tr><th scope="col">Semester</th><th scope="col" className="num">Credits</th><th scope="col" className="num">CGPA to hold</th></tr></thead>
+                <tbody>
+                  {route.terms.map((t) => <tr key={t.semester}><th scope="row">{t.semester}</th><td className="num">{t.credits}</td><td className="num">{two(t.cgpa)}</td></tr>)}
+                </tbody>
+              </table>
+            </div>
+            <p className="muted small">Assumes a {two(route.needed!)} GPA every semester.</p>
+          </>
+        )}
       </>
     );
   } else {
@@ -161,7 +204,7 @@ export default function Plan() {
         </div>
       )}
       {shown === 'next' && <NextSemester sums={s.sums} />}
-      {shown === 'target' && <Target sums={s.sums} earned={s.earned} needed={needed} byRules={pool.filter((c) => c.allowed === 'yes')} withPermission={pool.filter((c) => c.allowed !== 'no')} />}
+      {shown === 'target' && <Target sums={s.sums} earned={s.earned} needed={needed} first={next} byRules={pool.filter((c) => c.allowed === 'yes')} withPermission={pool.filter((c) => c.allowed !== 'no')} />}
       {shown === 'whatif' && <WhatIf />}
       {shown === 'quick' && <QuickEstimate />}
     </div>
