@@ -54,6 +54,15 @@ export default function SheetCheck({ sheet, file, replacing, onUse, onCancel }: 
         </div>
       )}
       {sheet.guessed.length > 0 && <p className="muted small">An F or an I shows no credits on the sheet, so these were worked out from the semester totals: {sheet.guessed.join(', ')}.</p>}
+      {sheet.skipped.length > 0 && (
+        <div className="notice warn" role="alert">
+          <Warn />
+          <div>
+            <p><b>{sheet.skipped.length === 1 ? '1 course' : `${sheet.skipped.length} courses`} could not be read</b></p>
+            <p className="small">{sheet.skipped.join(', ')}. Add {sheet.skipped.length === 1 ? 'it' : 'them'} under My courses after you continue.</p>
+          </div>
+        </div>
+      )}
       {replacing && <p className="muted small">This replaces the grades you have here now.</p>}
       <div className="dialog-actions">
         <button type="button" className="btn btn-quiet" onClick={onCancel}>Cancel</button>

@@ -27,6 +27,7 @@ describe.skipIf(!files.length)('real grade sheets', () => {
     expect(checks.length).toBeGreaterThan(0);
     const wrong = checks.filter((c) => !c.ok).map((c) => ({ semester: c.semester, figures: c.figures }));
     expect(wrong).toEqual([]);
+    expect(sheet.skipped).toEqual([]);
     const lists = expected[file]?.lists;
     if (lists) {
       const ours = Object.fromEntries(timeline(sheet.attempts).map((r) => [r.semester, r.list]));
