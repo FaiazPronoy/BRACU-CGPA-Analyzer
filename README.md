@@ -40,15 +40,18 @@ Upload your grade sheet and plan ahead: find the fastest way to raise your CGPA.
 - See the grades you need for a target CGPA
 - What if: change a grade or drop a course without touching your real grades
 - Quick estimate from just your CGPA and credits
+- Best repeats for the credits you can spare
+- A semester roadmap to your target, and side by side plans
 
 **My courses**
 - Add, edit or remove any course or semester
 - Undo button while you edit, and Start over to clear everything
+- Save a backup file and restore it on any device
 
 **Also**
 - BRACU rules page that explains the grading policy in simple questions
 - Light and dark mode
-- Works on phones
+- Works on phones, and offline after the first visit
 - Number keys 1 to 4 switch between pages
 
 ---
@@ -74,7 +77,7 @@ Checked against 4 real grade sheets: all 288 numbers match exactly.
 - **Vite** for the dev server and build
 - **pdf.js** to read the grade sheet PDF
 - Plain CSS, with a hand-drawn SVG chart (no chart library)
-- Fonts: Sora and Manrope
+- Fonts: Red Hat Display, Red Hat Text and Red Hat Mono
 - **Vitest** for tests, **Playwright** for browser checks
 
 ---
@@ -97,7 +100,7 @@ Then open <http://localhost:5180>.
 
 ## Tests
 
-- `npm test` runs **64 unit tests** that cover every rule above
+- `npm test` runs **101 unit tests**, plus 8 more when private real grade sheets are present
 - `tools/browser_checks.py` opens every page in light and dark mode and checks colour contrast and phone width
 - Real grade sheets stay private. Put your own in `fixtures/private/` and `npm test` checks them too
 
@@ -120,6 +123,12 @@ src/
   sample.ts    the sample student
 tools/         browser checks
 ```
+
+---
+
+## Engineering docs
+
+Requirements, architecture, security, testing and a viva guide are in [docs/engineering](docs/engineering).
 
 ---
 
