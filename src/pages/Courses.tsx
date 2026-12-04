@@ -4,12 +4,12 @@ import Dialog from '../components/Dialog';
 import ImportSheet from '../components/ImportSheet';
 import LiveCgpa from '../components/LiveCgpa';
 import StartOver from '../components/StartOver';
-import { ALL_GRADES, Attempt, Grade, gpaOf, nextSemester, semesterIndex, semesterSums, TERMS } from '../engine/grades';
+import { ALL_GRADES, Attempt, COURSE_CODE, Grade, gpaOf, nextSemester, semesterIndex, semesterSums, TERMS } from '../engine/grades';
 import { newId } from '../engine/gradesheet';
 import { count, two, withPoints } from '../format';
 import { useStore } from '../store';
 
-const CODE = /^[A-Z]{3}\d{3}$/;
+const CODE = COURSE_CODE;
 
 function CourseRow({ a, replaced }: { a: Attempt; replaced: boolean }) {
   const { update, remove } = useStore();

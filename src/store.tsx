@@ -1,5 +1,5 @@
 import { createContext, ReactNode, useContext, useEffect, useMemo, useState } from 'react';
-import { Attempt, nextSemester, semesterIndex, timeline, totals } from './engine/grades';
+import { Attempt, COURSE_CODE, nextSemester, semesterIndex, timeline, totals, upcomingSemester } from './engine/grades';
 import type { SheetTerm } from './engine/gradesheet';
 import { emptySaved, parseSaved, Saved } from './engine/persist';
 import { programByCode } from './engine/programs';
@@ -32,17 +32,21 @@ function useStoreValue() {
   const derived = useMemo(() => {
     // a row only counts once it has a proper course code; a half-typed new row
     // must not move anyone's CGPA
-    const valid = saved.attempts.filter((a) => /^[A-Z]{3}\d{3}$/.test(a.code) && semesterIndex(a.semester) >= 0);
+    const valid = saved.attempts.filter((a) => COURSE_CODE.test(a.code) && semesterIndex(a.semester) >= 0);
     const rows = timeline(valid);
     const t = totals(valid);
     const named = [...new Set(saved.attempts.map((a) => a.semester))].filter((n) => semesterIndex(n) >= 0).sort((x, y) => semesterIndex(x) - semesterIndex(y));
     const latest = named.length ? named[named.length - 1] : null;
-    const suggestedNext = latest ? nextSemester(latest) : null;
-    // a saved "next" from long ago would make the repeat window meaningless
-    const next = saved.next && latest && semesterIndex(saved.next) > semesterIndex(latest) ? saved.next : suggestedNext;
+    // the semester after the last graded one, but never one that has already started
+    const upcoming = upcomingSemester();
+    const suggestedNext = latest
+      ? semesterIndex(nextSemester(latest)) >= semesterIndex(upcoming) ? nextSemester(latest) : upcoming
+      : null;
+    // a saved "next" that is now in the past would make the repeat window meaningless
+    const next = saved.next && suggestedNext && semesterIndex(saved.next) >= semesterIndex(suggestedNext) ? saved.next : suggestedNext;
     const program = programByCode(saved.program);
     const needed = saved.total ?? program?.credits ?? null;
-    return { valid, rows, totals: t, latest, next, programInfo: program, needed };
+    return { valid, rows, totals: t, latest, next, earliestNext: suggestedNext, programInfo: program, needed };
   }, [saved]);
 
   return {

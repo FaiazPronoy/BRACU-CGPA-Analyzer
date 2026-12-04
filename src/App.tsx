@@ -1,5 +1,5 @@
 import React, { ReactNode, useEffect, useState } from 'react';
-import { Book, Calendar, Gauge, Rise, Rows } from './components/bits';
+import { Book, Calendar, Gauge, Moon, Rise, Rows, Sun } from './components/bits';
 import StartOver from './components/StartOver';
 import Courses from './pages/Courses';
 import Home from './pages/Home';
@@ -95,6 +95,10 @@ export default function App() {
     <div className="bar-tools">
       <a href="#/rules" className="tool-btn" title="BRACU rules" aria-label="BRACU rules" aria-current={page === 'rules' ? 'page' : undefined}><Book /><span className="hide-sm">BRACU rules</span></a>
       {has && <StartOver compact />}
+      <button type="button" className="tool-btn" onClick={toggleDark}
+        aria-label={dark ? 'Switch to light theme' : 'Switch to dark theme'} title={dark ? 'Switch to light theme' : 'Switch to dark theme'}>
+        {dark ? <Sun /> : <Moon />}
+      </button>
     </div>
   );
   const content = (
@@ -113,7 +117,6 @@ export default function App() {
           An independent student tool, not an official BRAC University service.
         </p>
         <p>Made by Faiaz Abrar Zaman Pronoy. © {new Date().getFullYear()}, all rights reserved.</p>
-        <p><button type="button" className="link-btn" onClick={toggleDark}>{dark ? 'Switch to light theme' : 'Switch to dark theme'}</button></p>
       </footer>
     </>
   );

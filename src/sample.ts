@@ -1,3 +1,4 @@
+import { semesterIndex, semesterName, semesterOn } from './engine/grades';
 import type { Attempt, Grade } from './engine/grades';
 import { newId } from './engine/gradesheet';
 
@@ -50,5 +51,10 @@ const rows: [string, string, number, Grade, string][] = [
   ['CSE420', 'Compiler Design', 3, 'A-', 'Spring 2026'],
 ];
 
-export const sampleTranscript = (): Attempt[] =>
-  rows.map(([code, title, credits, grade, semester]) => ({ id: newId(), code, title, credits, grade, semester }));
+// the rows are written as if the student's last semester were Spring 2026; they
+// move with the calendar so the last one is always the semester running now and
+// the recent grades stay inside the repeat window
+export const sampleTranscript = (now = new Date()): Attempt[] => {
+  const shift = semesterIndex(semesterOn(now)) - semesterIndex('Spring 2026');
+  return rows.map(([code, title, credits, grade, semester]) => ({ id: newId(), code, title, credits, grade, semester: semesterName(semesterIndex(semester) + shift) }));
+};

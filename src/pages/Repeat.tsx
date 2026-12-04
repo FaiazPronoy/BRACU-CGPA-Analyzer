@@ -21,7 +21,7 @@ function status(c: Candidate, next: string) {
 
 export default function Repeat() {
   const store = useStore();
-  const { valid, totals: s, next, latest } = store;
+  const { valid, totals: s, next, latest, earliestNext } = store;
   const [n, setN] = useState(3);
   const [hope, setHope] = useState<LetterGrade>('A');
   const [wide, setWide] = useState(false);
@@ -51,7 +51,7 @@ export default function Repeat() {
   const gain = plan.cgpa !== null ? plan.cgpa - s.cgpa : 0;
   const chosen = pool.filter((c) => picked[c.attempt.id]);
   const mine = cgpaWithGains(s.sums, chosen.map((c) => gainFor(c.attempt, picked[c.attempt.id]!)));
-  const semesters = [0, 1, 2, 3].map((i) => semesterName(semesterIndex(latest) + 1 + i));
+  const semesters = [0, 1, 2, 3].map((i) => semesterName(semesterIndex(earliestNext ?? next) + i));
   const credits = plan.chosen.reduce((t, c) => t + c.attempt.credits, 0);
   const byCredits = bestWithinCredits(s.sums, pool, budget);
 

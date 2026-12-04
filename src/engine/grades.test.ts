@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import {
-  Attempt, Grade, gpaOf, honourOf, levelOf, neededGpa, nextSemester, projectedCgpa, projectedSplit, semesterIndex, semesterSums, standingOf, timeline, totals, withNewCourses,
+  Attempt, COURSE_CODE, Grade, gpaOf, honourOf, levelOf, neededGpa, nextSemester, projectedCgpa, projectedSplit, semesterIndex, semesterOn, semesterSums, standingOf, timeline, totals, upcomingSemester, withNewCourses,
 } from './grades';
 
 let n = 0;
@@ -164,6 +164,19 @@ describe('targets and new courses', () => {
     expect(nextSemester('Spring 2026')).toBe('Summer 2026');
     expect(nextSemester('Fall 2026')).toBe('Spring 2027');
     expect(semesterIndex('Nonsense')).toBe(-1);
+  });
+
+  it('knows the semester running on a date and the next one to plan for', () => {
+    expect(semesterOn(new Date(2026, 0, 15))).toBe('Spring 2026');
+    expect(semesterOn(new Date(2026, 4, 2))).toBe('Summer 2026');
+    expect(semesterOn(new Date(2026, 11, 4))).toBe('Fall 2026');
+    expect(upcomingSemester(new Date(2026, 11, 4))).toBe('Spring 2027');
+    expect(upcomingSemester(new Date(2026, 6, 1))).toBe('Fall 2026');
+  });
+
+  it('accepts two-letter course codes like BU201', () => {
+    for (const c of ['CSE110', 'BU201', 'ENG091']) expect(COURSE_CODE.test(c)).toBe(true);
+    for (const c of ['CS11', 'CSE1100', 'B201', 'cse110']) expect(COURSE_CODE.test(c)).toBe(false);
   });
 });
 
