@@ -1,33 +1,33 @@
 /*! BRACU CGPA Analyzer. Copyright 2026 Faiaz Abrar Zaman Pronoy. All rights reserved. See LICENSE. */
-/* BRACU CGPA Analyzer. Bold and clear: a pink to sky blue page lit with red and
-   blue, white cards that float rather than sit in boxes, and one hot red
-   gradient for the numbers that matter. Blue is the second voice: links,
-   the semester bars, the buttons you press. Colours are variables here; the
+/* BRACU CGPA Analyzer. Sky blue and red: a pale sky page, white cards, sky blue
+   for the buttons you press, links and the semester bars, and one hot red
+   gradient for the numbers that matter. Colours are variables here; the
    dark theme is the second block. */
 :root {
-  --bg: #FFFFFF;
+  --bg: #F6FAFD;
   --card: #FFFFFF;
-  --sunk: #F4F5F9;
-  --line: #DDE0EA;
-  --line-2: #AEB4C6;
-  --ink: #15142A;
-  --ink-2: #4E5266;
-  --navy: #0F1C4D;
-  --navy-2: #1E3280;
+  --sunk: #EEF6FB;
+  --line: #D6E5EF;
+  --line-2: #A3BCCC;
+  --ink: #0C2233;
+  --ink-2: #44596A;
+  --navy: #0369A1;
+  --navy-2: #075985;
   --on-navy: #FFFFFF;
-  --data: #1E4FD8;
-  --data-lo: #E3EAFF;
+  --data: #0369A1;
+  --data-lo: #E0F2FE;
   --grad-a: #FF3355;
   --grad-b: #D0102E;
   --text-a: #D0102E;
-  --text-b: #1E4FD8;
+  --text-b: #0369A1;
   --pen: #B3123A;
   --pen-lo: #FDE6EB;
-  --good: #6A2BD4;
-  --good-lo: #EFE6FF;
+  --good: #075985;
+  --good-lo: #E0F2FE;
   --warn: #8A5200;
   --warn-lo: #FFF1DB;
-  --bar: #DCE5FF;
+  --bar: #D4ECFA;
+  --data-2: #0EA5E9;
   --glow: transparent;
   --glow-2: transparent;
   --glow-3: transparent;
@@ -43,29 +43,30 @@
 }
 
 .dark {
-  --bg: #0C0A16;
-  --card: #151223;
-  --sunk: #1E1930;
-  --line: #2C2544;
-  --line-2: #42395F;
-  --ink: #F5EFF7;
-  --ink-2: #BCB1CC;
-  --navy: #F5EFF7;
-  --navy-2: #FFFFFF;
-  --on-navy: #0C0A16;
-  --data: #86A6FF;
+  --bg: #08131C;
+  --card: #0F1D29;
+  --sunk: #152738;
+  --line: #1F3446;
+  --line-2: #34506A;
+  --ink: #EAF4FB;
+  --ink-2: #A7BFD0;
+  --navy: #7DD3FC;
+  --navy-2: #BAE6FD;
+  --on-navy: #08131C;
+  --data: #38BDF8;
   --text-a: #FF6680;
-  --text-b: #86A6FF;
-  --data-lo: #1A2448;
+  --text-b: #38BDF8;
+  --data-lo: #0F2A3D;
   --grad-a: #FF4766;
   --grad-b: #E0163A;
   --pen: #FF8497;
   --pen-lo: #3A1621;
-  --good: #B79BFF;
-  --good-lo: #271B45;
+  --good: #7DD3FC;
+  --good-lo: #0F2A3D;
   --warn: #F5C56D;
   --warn-lo: #33260F;
-  --bar: #25264A;
+  --bar: #16304A;
+  --data-2: #0284C7;
   --glow: transparent;
   --glow-2: transparent;
   --glow-3: transparent;
@@ -1185,10 +1186,10 @@ table.plain .num {
   border-radius: 8px 8px 4px 4px;
   background: linear-gradient(180deg, var(--grad-a), var(--grad-b));
 }
-/* grade bars say what they are: green for the A's, blue for the B's,
+/* grade bars say what they are: deep sky for the A's, light sky for the B's,
    amber for the C's, red only for D and F */
 .grade-counts li.band-a i { background: var(--good); }
-.grade-counts li.band-b i { background: var(--data); }
+.grade-counts li.band-b i { background: var(--data-2); }
 .grade-counts li.band-c i { background: var(--warn); }
 .grade-counts li.low i {
   background: color-mix(in srgb, var(--pen) 55%, var(--bar));

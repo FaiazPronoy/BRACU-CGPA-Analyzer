@@ -89,20 +89,20 @@ function saveSummary(cgpa: number, credits: number, standing: string, vc: number
   c.height = 560;
   const g = c.getContext('2d')!;
   const css = getComputedStyle(document.body);
-  const ink = css.getPropertyValue('--ink').trim() || '#15142A';
+  const ink = css.getPropertyValue('--ink').trim() || '#0C2233';
   g.fillStyle = '#FFFFFF';
   g.fillRect(0, 0, c.width, c.height);
-  g.fillStyle = ink === '#F5EFF7' ? '#15142A' : ink;
+  g.fillStyle = ink === '#EAF4FB' ? '#0C2233' : ink;
   g.font = '600 34px "Red Hat Display", sans-serif';
   g.fillText('My CGPA', 64, 96);
   g.font = '800 150px "Red Hat Display", sans-serif';
-  g.fillStyle = cgpa >= 2 ? '#6A2BD4' : '#B3123A';
+  g.fillStyle = cgpa >= 2 ? '#0369A1' : '#B3123A';
   g.fillText(two(cgpa), 56, 260);
-  g.fillStyle = '#15142A';
+  g.fillStyle = '#0C2233';
   g.font = '500 32px "Red Hat Text", sans-serif';
   [`${credits} credits earned`, standing, `Dean's List ${dean} times, VC's List ${vc} times`]
     .filter(Boolean).forEach((line, k) => g.fillText(line, 64, 350 + k * 52));
-  g.fillStyle = '#5A5068';
+  g.fillStyle = '#44596A';
   g.font = '400 24px "Red Hat Text", sans-serif';
   g.fillText('BRACU CGPA Analyzer', 64, 520);
   const a = document.createElement('a');
@@ -146,8 +146,8 @@ function Ring({ value, line = 2 }: { value: number; line?: number }) {
       <defs>
         <linearGradient id="ring-grad" x1="0" y1="0" x2="1" y2="1">
           <stop offset="0" stopColor="var(--grad-a)" />
-          <stop offset="0.55" stopColor="var(--good)" />
-          <stop offset="1" stopColor="var(--data)" />
+          <stop offset="0.55" stopColor="var(--data)" />
+          <stop offset="1" stopColor="var(--data-2)" />
         </linearGradient>
       </defs>
       <circle className="ring-track" cx="50" cy="50" r={r} fill="none" strokeWidth="7" />
