@@ -96,7 +96,7 @@ function saveSummary(cgpa: number, credits: number, standing: string, vc: number
   g.font = '600 34px "Red Hat Display", sans-serif';
   g.fillText('My CGPA', 64, 96);
   g.font = '800 150px "Red Hat Display", sans-serif';
-  g.fillStyle = cgpa >= 2 ? '#0369A1' : '#B3123A';
+  g.fillStyle = cgpa >= 2 ? '#0A6496' : '#B3123A';
   g.fillText(two(cgpa), 56, 260);
   g.fillStyle = '#0C2233';
   g.font = '500 32px "Red Hat Text", sans-serif';
